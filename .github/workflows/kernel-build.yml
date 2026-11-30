@@ -187,8 +187,24 @@ jobs:
       - name: Upload build log on failure
         if: failure()
         run: |
+          G=/tmp/gki-build/android14-6.1-138/common
           cfg=$(find -L /tmp/gki-build -path '*out_dir*' -name .config | head -1)
           if [ -n "$cfg" ]; then cp "$cfg" "$GITHUB_WORKSPACE/final.config"; fi
+          {
+            echo "== .config IOREMAP entries =="
+            [ -n "$cfg" ] && grep -n "IOREMAP" "$cfg"
+            echo "== asm-generic/io.h ioremap block =="
+            sed -n '1030,1110p' "$G/include/asm-generic/io.h"
+            echo "== arm64 Kconfig selects =="
+            grep -n "GENERIC_IOREMAP" "$G/arch/arm64/Kconfig"
+            echo "== Kconfig definitions =="
+            grep -rn "config GENERIC_IOREMAP" "$G" --include='Kconfig' | head -3
+            grep -rn "config NO_IOMEM" "$G" --include='Kconfig' | head -3
+            echo "== asm/io.h around 140-175 =="
+            sed -n '138,175p' "$G/arch/arm64/include/asm/io.h"
+            echo "== include/linux/io.h 80-95 =="
+            sed -n '80,95p' "$G/include/linux/io.h"
+          } > "$GITHUB_WORKSPACE/diag.txt" 2>&1
           exit 0
 
       - name: Upload failure artifacts
@@ -199,6 +215,7 @@ jobs:
           path: |
             /tmp/build.log
             final.config
+            diag.txt
 
       - name: Prepare artifacts
         run: |
