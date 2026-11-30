@@ -980,6 +980,32 @@ CONFIG_KSU_SUSFS_PRIORITY_UID_FILTER=y
 
         self._fix_kernelsu_newer_kernels(ksu_dir)
         self._patch_kernelsu_vmalloc_syscall_restore(ksu_dir)
+        self._patch_kernelsu_module_hook_restore(ksu_dir)
+
+    def _patch_kernelsu_module_hook_restore(self, ksu_dir: Path):
+        """kpimg 与 KSU 的系统调用表补丁冲突时，还原 init/finit_module
+        钩子必然 Oops（毒值地址、保留类 abort）。钩子本身只把黑名单模块的
+        -EPERM 静默化，保留不还原完全无害，直接跳过还原调用。"""
+        path = ksu_dir / "kernel/feature/module_blacklist.c"
+        if not path.exists():
+            return
+        content = self._read(path)
+        changed = False
+        for marker in (
+            "restore_syscall((void *)&aarch64_init_module",
+            "restore_syscall((void *)&aarch64_finit_module",
+        ):
+            idx = content.find(marker)
+            if idx < 0:
+                continue
+            line_start = content.rfind("\n", 0, idx) + 1
+            if content[line_start:idx].lstrip().startswith("//"):
+                continue
+            content = content[:idx] + "// " + content[idx:]
+            changed = True
+        if changed:
+            self._write(path, content)
+            logger.info("KernelSU module_blacklist: 跳过钩子还原（保留 init/finit_module 钩子）")
 
     def _patch_kernelsu_vmalloc_syscall_restore(self, ksu_dir: Path):
         """SUSFS/KSU 的 restore_syscall 兜底路径在 Android 14 GKI 上会 Oops。
