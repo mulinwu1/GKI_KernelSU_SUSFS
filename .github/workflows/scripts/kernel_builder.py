@@ -979,6 +979,32 @@ CONFIG_KSU_SUSFS_PRIORITY_UID_FILTER=y
         logger.info("KernelSU 实际版本: %s (%s)", self.ksu_ref_actual, self.ksu_commit_actual)
 
         self._fix_kernelsu_newer_kernels(ksu_dir)
+        self._patch_kernelsu_vmalloc_syscall_restore(ksu_dir)
+
+    def _patch_kernelsu_vmalloc_syscall_restore(self, ksu_dir: Path):
+        """SUSFS/KSU 的 restore_syscall 兜底路径在 Android 14 GKI 上会 Oops。
+
+        vmap_patch.h 的 patch_ro_slot_vmap 默认 phys_to_page(__pa(base))；
+        syscall 镜像表若位于 vmalloc 区，__pa 得到无效物理页，vmap 后写
+        入会触发保留类 abort（MTK 上报 unknown 63），随即内核 panic。
+        boot_complete 后 KSU 还原 init_module/finit_module 钩子时必现。
+        改为 vmalloc 地址走 vmalloc_to_page。
+        """
+        path = ksu_dir / "kernel/hook/vmap_patch.h"
+        if not path.exists():
+            return
+        content = self._read(path)
+        old = "struct page *page = phys_to_page(__pa(base));"
+        if old not in content:
+            logger.info("KernelSU vmap_patch: 未找到目标行，跳过 vmalloc 修复")
+            return
+        new = (
+            "struct page *page = is_vmalloc_addr((void *)base)\n"
+            "\t\t? vmalloc_to_page((void *)base)\n"
+            "\t\t: phys_to_page(__pa(base));"
+        )
+        self._write(path, content.replace(old, new))
+        logger.info("KernelSU vmap_patch: syscall restore 已改为 vmalloc-aware")
 
     def _fix_kernelsu_newer_kernels(self, ksu_dir: Optional[Path] = None):
         """6.12+ 的 KernelSU 兼容修复。
