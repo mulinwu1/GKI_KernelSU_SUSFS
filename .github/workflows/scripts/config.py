@@ -119,7 +119,7 @@ PAGE_SIZE_16K_KERNELS = ("6.1", "6.6", "6.12", "6.18")
 KSU_REPO_CONFIG = {
     "repo_url": "https://git.zako.shirkneko.top:20004/shirkneko/SukiSU.git",
     # setup.sh 固定从 main 获取；脚本本身接受任意分支 / tag / commit 作为第一个参数
-    "setup_script": "https://git.zako.shirkneko.top:20004/api/v1/repos/shirkneko/SukiSU/raw/kernel/build-all.sh?ref=main",
+    "setup_script": "https://git.zako.shirkneko.top:20004/api/v1/repos/shirkneko/SukiSU/raw/kernel/setup.sh?ref=main",
 }
 
 SUSFS_REPO_CONFIG = {
