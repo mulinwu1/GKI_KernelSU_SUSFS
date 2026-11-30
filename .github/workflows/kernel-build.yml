@@ -162,6 +162,15 @@ jobs:
           restore-keys: |
             ${{ github.event.inputs.android_version }}-${{ github.event.inputs.kernel_version }}-${{ github.event.inputs.sub_level }}-${{ github.event.inputs.page_size }}-ccache-
 
+      - name: Restore Bazel cache
+        uses: actions/cache/restore@v5
+        with:
+          path: ~/.cache/bazel
+          key: bazel-${{ github.event.inputs.android_version }}-${{ github.event.inputs.kernel_version }}-${{ github.event.inputs.sub_level }}-${{ github.event.inputs.page_size }}-v1
+          restore-keys: |
+            bazel-${{ github.event.inputs.android_version }}-${{ github.event.inputs.kernel_version }}-${{ github.event.inputs.sub_level }}-${{ github.event.inputs.page_size }}-
+            bazel-${{ github.event.inputs.android_version }}-${{ github.event.inputs.kernel_version }}-
+
       - name: Build kernel
         env:
           ANDROID_VERSION: ${{ github.event.inputs.android_version }}
@@ -245,6 +254,13 @@ jobs:
         with:
           name: kernel-${{ github.event.inputs.android_version }}-${{ github.event.inputs.kernel_version }}-${{ github.event.inputs.sub_level }}${{ github.event.inputs.page_size == '16k' && '-16k' || '' }}
           path: artifacts/*
+
+      - name: Save Bazel cache
+        if: always()
+        uses: actions/cache/save@v5
+        with:
+          path: ~/.cache/bazel
+          key: bazel-${{ github.event.inputs.android_version }}-${{ github.event.inputs.kernel_version }}-${{ github.event.inputs.sub_level }}-${{ github.event.inputs.page_size }}-v1
 
       - name: Send Telegram Notification
         if: ${{ github.event.inputs.send_telegram == 'true' && success() }}
