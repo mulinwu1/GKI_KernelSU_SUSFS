@@ -164,7 +164,7 @@ LEGACY_FIXES = {
 OP8E_PATCH_URL = "https://github.com/zzh20188/GKI_KernelSU_SUSFS/raw/refs/heads/dev/hmbird_patch.c"
 
 # KPM 修补工具（SukiSU_KernelPatch_patch releases）
-KPM_TOOLS_VERSION = "0.14.0"
+KPM_TOOLS_VERSION = "kpm-ci"
 KPM_TOOLS_BASE = (
     "https://git.zako.shirkneko.top:20004/shirkneko/SukiSU_KernelPatch_patch/releases/download/"
     f"{KPM_TOOLS_VERSION}"
