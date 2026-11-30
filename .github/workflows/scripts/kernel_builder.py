@@ -1054,17 +1054,25 @@ CONFIG_KSU_SUSFS_PRIORITY_UID_FILTER=y
         kconfig_file = common_dir / "security/Kconfig"
         if kconfig_file.exists():
             content = self._read(kconfig_file)
-            content = re.sub(
-                r"(config LSM.*?)(default .*)(\n.*?help)",
-                lambda m: m.group(1) + (
-                    "lockdown,baseband_guard"
-                    if "lockdown" in m.group(2) and "baseband_guard" not in m.group(2)
-                    else m.group(2)
-                ) + m.group(3),
-                content,
-                flags=re.DOTALL,
-            )
-            self._write(kconfig_file, content)
+            out_lines = []
+            in_lsm = False
+            for line in content.splitlines(keepends=True):
+                stripped = line.lstrip()
+                if re.match(r"config\s+LSM\s*$", stripped):
+                    in_lsm = True
+                elif in_lsm and re.match(r"config\s+", stripped):
+                    in_lsm = False
+                if (
+                    in_lsm
+                    and stripped.startswith("default ")
+                    and "baseband_guard" not in line
+                ):
+                    m = re.search(r'"[^"]*"', line)
+                    if m:
+                        quoted = m.group(0)[:-1] + ',baseband_guard"'
+                        line = line[: m.start()] + quoted + line[m.end():]
+                out_lines.append(line)
+            self._write(kconfig_file, "".join(out_lines))
 
     def apply_susfs_patches(self):
         if not self.config.use_susfs:
