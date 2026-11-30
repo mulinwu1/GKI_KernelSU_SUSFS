@@ -425,7 +425,17 @@ CONFIG_KSU_SUSFS_PRIORITY_UID_FILTER=y
         if branch:
             cmd += f" -b {q(branch)}"
         cmd += f" {q(dest)}"
-        self._run(cmd, cwd=self.workspace)
+        for attempt in range(1, 4):
+            try:
+                self._run(cmd, cwd=self.workspace)
+                return
+            except subprocess.CalledProcessError:
+                if attempt == 3:
+                    raise
+                logger.warning("克隆 %s 失败(第 %d 次)，重试...", name, attempt)
+                if dest.exists():
+                    shutil.rmtree(dest, ignore_errors=True)
+                time.sleep(10 * attempt)
 
     def _sync_repo(self, name: str, dest: Path, url: str, branch: Optional[str],
                    clean: bool = True):
