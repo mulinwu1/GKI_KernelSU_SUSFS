@@ -1148,9 +1148,10 @@ CONFIG_KSU_SUSFS_PRIORITY_UID_FILTER=y
             (self.sukisu_patch_dir / "other/zram/lz4k/include/linux", common_dir / "include/linux"),
             (self.sukisu_patch_dir / "other/zram/lz4k/lib", common_dir / "lib"),
             (self.sukisu_patch_dir / "other/zram/lz4k/crypto", common_dir / "crypto"),
-            (self.sukisu_patch_dir / "other/zram/lz4k_oplus", common_dir / "lib"),
+            (self.sukisu_patch_dir / "other/zram/lz4k_oplus", common_dir / "lib/lz4k_oplus"),
         ]:
             if src.exists():
+                dst.mkdir(parents=True, exist_ok=True)
                 self._run(f"cp -r {q(src)}/* {q(dst)}/", cwd=self.work_dir)
 
         zram_patch_dir = self.sukisu_patch_dir / f"other/zram/zram_patch/{self.config.kernel_version}"
