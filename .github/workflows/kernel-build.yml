@@ -166,7 +166,7 @@ jobs:
         uses: actions/cache/restore@v5
         with:
           path: ~/.cache/bazel
-          key: bazel-${{ github.event.inputs.android_version }}-${{ github.event.inputs.kernel_version }}-${{ github.event.inputs.sub_level }}-${{ github.event.inputs.page_size }}-v1
+          key: bazel-${{ github.event.inputs.android_version }}-${{ github.event.inputs.kernel_version }}-${{ github.event.inputs.sub_level }}-${{ github.event.inputs.page_size }}-v2
           restore-keys: |
             bazel-${{ github.event.inputs.android_version }}-${{ github.event.inputs.kernel_version }}-${{ github.event.inputs.sub_level }}-${{ github.event.inputs.page_size }}-
             bazel-${{ github.event.inputs.android_version }}-${{ github.event.inputs.kernel_version }}-
@@ -256,11 +256,11 @@ jobs:
           path: artifacts/*
 
       - name: Save Bazel cache
-        if: always()
+        if: success()
         uses: actions/cache/save@v5
         with:
           path: ~/.cache/bazel
-          key: bazel-${{ github.event.inputs.android_version }}-${{ github.event.inputs.kernel_version }}-${{ github.event.inputs.sub_level }}-${{ github.event.inputs.page_size }}-v1
+          key: bazel-${{ github.event.inputs.android_version }}-${{ github.event.inputs.kernel_version }}-${{ github.event.inputs.sub_level }}-${{ github.event.inputs.page_size }}-v2
 
       - name: Send Telegram Notification
         if: ${{ github.event.inputs.send_telegram == 'true' && success() }}
